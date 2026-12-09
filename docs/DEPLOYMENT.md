@@ -21,8 +21,8 @@
 5. Select the `setupDatabase` function in the toolbar and click **Run**.
    - Approve Google Sheets and Google Drive permissions when prompted.
    - This automatically creates and formats the **`Login`** sheet (`User_ID | Full_Name | Password_Hash | Role | Mobile | Department | Designation | Status | Created_Date`), plus `Staff_Master` and `Attendance_Log`, and sets your Drive folder to private/restricted access.
-   - All Staff (`Role = Staff`) and Admin (`Role = Admin`) logins authenticate directly against the **`Login`** sheet. If you manually add a user row in the **`Login`** sheet, the backend automatically upgrades the PIN/password to a salted SHA-256 hash on first sign-in (or you can run `hashLoginSheetPasswords()` in Apps Script).
-   - To set a replacement password in the sheet, enter it in column C of that user's existing row. Format the cell as **Plain text** before entering it so Sheets preserves leading zeros. Run `hashLoginSheetPasswords()` to hash it immediately. Use the password you entered to sign in. Column C displays its hash, which stays fixed across sign-ins.
+   - Staff and admin accounts in the **`Login`** sheet authenticate against column C. Sign-ins leave that column untouched, including any stored hashes.
+   - To set a replacement password in the sheet, format column C as **Plain text** so Sheets preserves leading zeros, then enter the password on the user's existing row. Anyone with access to the sheet can read a password entered this way. To store a hash instead, run `hashLoginSheetPasswords()` manually from the Apps Script editor.
 
 ### Step 2: Deploy Google Apps Script as a Web App
 1. In Apps Script, click **Deploy → New deployment**.

@@ -309,12 +309,11 @@ function handleLogin_(payload) {
         }
 
         var storedSecret = String(r[2]);
-        var verifiedHash = storedSecret.indexOf('sha256$') === 0
-          ? (verifyHash_(secret, storedSecret) ? storedSecret : '')
-          : (storedSecret && constantTimeEqual_(secret, storedSecret)
-            ? verifyAndHashLoginSecret_(loginSheet, i + 1, sheetUserId, secret)
-            : '');
-        if (!verifiedHash) {
+        var storedAsHash = storedSecret.indexOf('sha256$') === 0;
+        var validSecret = storedAsHash
+          ? verifyHash_(secret, storedSecret)
+          : constantTimeEqual_(secret, storedSecret);
+        if (!validSecret) {
           throw new Error('Invalid User ID or PIN/Password.');
         }
 
@@ -339,7 +338,7 @@ function handleLogin_(payload) {
         var desig = String(r[6] || 'Field Executive').trim();
 
         // Ensure manually added Staff rows in 'Login' also exist in 'Staff_Master'
-        ensureStaffMasterRow_(empId, fullName, mobile, verifiedHash, dept, desig);
+        ensureStaffMasterRow_(empId, fullName, mobile, storedSecret, storedAsHash, dept, desig);
 
         return {
           ok: true,
@@ -385,31 +384,11 @@ function handleLogin_(payload) {
   throw new Error('Invalid User ID or PIN/Password.');
 }
 
-function verifyAndHashLoginSecret_(sheet, row, userId, secret) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    var current = sheet.getRange(row, 1, 1, 8).getValues()[0];
-    if (String(current[0]).trim() !== userId ||
-        String(current[7]).trim().toLowerCase() === 'inactive') return '';
-    var stored = String(current[2]);
-    if (stored.indexOf('sha256$') === 0) {
-      return verifyHash_(secret, stored) ? stored : '';
-    }
-    if (!constantTimeEqual_(secret, stored)) return '';
-    var hash = hashSecret_(secret);
-    sheet.getRange(row, 3).setValue(hash);
-    SpreadsheetApp.flush();
-    return hash;
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function ensureStaffMasterRow_(empId, fullName, mobile, pinHash, dept, desig) {
+function ensureStaffMasterRow_(empId, fullName, mobile, storedSecret, storedAsHash, dept, desig) {
   if (findStaffById_(empId)) return;
   var staffSheet = getSpreadsheet_().getSheetByName(SHEETS.STAFF);
   if (staffSheet) {
+    var pinHash = storedAsHash ? storedSecret : hashSecret_(storedSecret);
     staffSheet.appendRow([empId, fullName, mobile, pinHash, dept, desig, '', 'Active', nowIstDate_()]);
   }
 }
