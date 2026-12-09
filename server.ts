@@ -992,8 +992,14 @@ function requireAuth(requiredRole?: 'staff' | 'admin') {
   };
 }
 
-async function startServer() {
+export function createApp() {
   const app = express();
+  if (process.env.VERCEL === '1' && !APPS_SCRIPT_URL) {
+    app.use('/api', (_req, res) => {
+      res.status(503).json({ error: 'Set GOOGLE_APPS_SCRIPT_URL in the Vercel project to connect Google Sheets.' });
+    });
+    return app;
+  }
   app.use(express.json({ limit: '5mb' }));
 
   // Public system status (no secrets exposed)
@@ -1204,6 +1210,11 @@ async function startServer() {
     res.status(404).json({ error: 'API route not found.' });
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = createApp();
   // Mount Vite dev middleware in development or static dist in production
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
@@ -1225,7 +1236,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('[JIGYASHA] Failed to start server:', err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  startServer().catch((err) => {
+    console.error('[JIGYASHA] Failed to start server:', err);
+    process.exit(1);
+  });
+}
