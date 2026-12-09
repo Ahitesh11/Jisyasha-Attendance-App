@@ -1,0 +1,6 @@
+{
+  "name": "JIGYASHA Field Attendance",
+  "description": "Mobile-first Field Staff Attendance Management System for JIGYASHA with GPS verification, live photo capture, Google Maps, Google Sheets database, and Google Drive storage.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
